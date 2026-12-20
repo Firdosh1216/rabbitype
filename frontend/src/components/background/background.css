@@ -1,0 +1,69 @@
+.typing-background {
+    position: fixed;
+    inset: 0;
+
+    width: 100%;
+    height: 100vh;
+
+    overflow: hidden;
+    pointer-events: none;
+
+    z-index: -1;
+}
+
+/* Every Character */
+.falling-char {
+
+    position: absolute;
+    top: -100px;
+
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+
+    color: #2563eb;
+
+    user-select: none;
+    white-space: nowrap;
+
+    animation: fall linear infinite;
+}
+
+/* Falling Animation */
+
+@keyframes fall {
+
+    0% {
+
+        transform:
+            translateY(-100px)
+            translateX(0px)
+            rotate(0deg);
+
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 0.12;
+    }
+
+    50% {
+
+        transform:
+            translateY(50vh)
+            translateX(40px)
+            rotate(180deg);
+
+        opacity: 0.08;
+    }
+
+    100% {
+
+        transform:
+            translateY(120vh)
+            translateX(-30px)
+            rotate(360deg);
+
+        opacity: 0;
+    }
+
+}

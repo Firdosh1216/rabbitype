@@ -1,0 +1,5 @@
+.feature-card:hover{
+    transition: all 0.2s ease-in;
+    transform: translateY(-7px);
+   
+}

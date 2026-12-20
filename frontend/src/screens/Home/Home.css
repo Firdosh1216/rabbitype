@@ -1,0 +1,20 @@
+.image-div{
+    position: relative;
+    display: inline-block;
+}
+
+.image-div::after{
+    content: "";
+    position: absolute;
+    left: 62%;
+    bottom: -15px;
+    transform: translateX(-50%);
+    width: 40%;
+    height: 18px;
+    background: rgba(0,0,0,0.35);
+    filter: blur(12px);
+    border-radius: 50%;
+    z-index: -1;
+    -webkit-filter: blur(12px);
+   
+}

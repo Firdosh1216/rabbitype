@@ -1,0 +1,277 @@
+.about-page {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #1f2937;
+}
+
+body{
+  letter-spacing: 0.5px;
+}
+
+/* ---------- HERO ---------- */
+.hero-section {
+  /* background: linear-gradient(180deg, #efeaff 0%, #f8f7ff 100%); */
+  padding: 60px 0;
+}
+
+.eyebrow {
+  color: #7c3aed;
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+}
+
+.hero-title {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 20px;
+}
+
+.text-purple {
+  color: #7c3aed;
+}
+
+.hero-desc {
+  font-size: 1.05rem;
+  color: #4b5563;
+  max-width: 480px;
+}
+
+.hero-img {
+  max-width: 100%;
+  height: auto;
+  min-height: 260px;
+  border-radius: 50%;
+  -webkit-border-radius: 50%;
+  -moz-border-radius: 50%;
+  -ms-border-radius: 50%;
+  -o-border-radius: 50%;
+}
+
+/* ---------- INFO CARDS (Mission / What is / Who can use / Vision) ---------- */
+.info-section {
+  padding: 50px 0;
+}
+
+.info-card {
+  border-radius: 1rem;
+  padding: 32px;
+  box-shadow:
+  0 4px 10px rgba(15, 46, 103, 0.04),
+  0 12px 35px rgba(15, 46, 103, 0.08),
+  inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  height: 100%;
+  -webkit-border-radius: 16px;
+  -moz-border-radius: 16px;
+  -ms-border-radius: 16px;
+  -o-border-radius: 16px;
+}
+
+.info-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 16px;
+}
+
+.purple-icon {
+  background: #ede9fe;
+}
+
+.green-icon {
+  background: #d1fae5;
+}
+
+.purple-heading {
+  color: #7c3aed;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.green-heading {
+  color: #059669;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.blue-heading {
+  color: #2563eb;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.check-list {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 20px;
+}
+
+.check-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #374151;
+}
+
+.check-badge {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.section-img {
+  width: 100%;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+
+/* ---------- WHAT WE OFFER ---------- */
+.offer-section {
+  padding: 40px 0 60px;
+}
+
+.section-title {
+  font-weight: 700;
+  font-size: 1.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #7c3aed;
+  display: inline-block;
+}
+
+.offer-card {
+  /* background: #fff; */
+  box-shadow:
+  0 4px 10px rgba(15, 46, 103, 0.04),
+  0 12px 35px rgba(15, 46, 103, 0.08),
+  inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  border: 1px solid #f0f0f0;
+  border-radius: 14px;
+  padding: 24px 16px;
+  text-align: center;
+  height: 100%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.offer-card:hover{
+  background: #fff;
+}
+
+.offer-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin: 0 auto 14px;
+}
+
+.offer-card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.offer-card p {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+/* ---------- STATS ---------- */
+.stats-section {
+  /* background: #f9fafb; */
+  box-shadow:
+  0 4px 10px rgba(15, 46, 103, 0.04),
+  0 12px 35px rgba(15, 46, 103, 0.08),
+  inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  height: 100%;
+  border-radius: 20px;
+  padding: 40px 20px;
+  margin-bottom: 50px;
+}
+
+.stat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin: 0 auto 14px;
+}
+
+.stats-section h3 {
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.stats-section p {
+  color: #6b7280;
+  margin: 0;
+}
+
+/* ---------- CTA ---------- */
+.cta-section {
+  padding-bottom: 60px;
+}
+
+.cta-box {
+  background: linear-gradient(90deg, #7c3aed, #6d28d9);
+  border-radius: 20px;
+  padding: 30px 40px;
+  color: #fff;
+}
+
+.cta-box h3 {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.cta-box p {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.cta-img {
+  width: 100%;
+  max-width: 120px;
+}
+
+.btn-start {
+  background: #fff;
+  color: #7c3aed;
+  border: none;
+  border-radius: 30px;
+  padding: 12px 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-start:hover {
+  background: #f3f4f6;
+  color: #fff;
+}

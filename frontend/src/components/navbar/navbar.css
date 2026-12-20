@@ -1,0 +1,159 @@
+.logo{
+    animation: imageIntro 1.4s ease-out forwards;
+    transform-origin: center;
+    -webkit-animation: imageIntro 1.4s ease-out forwards;
+}
+
+@keyframes imageIntro {
+    0% {
+        transform: scale(1.5);
+        opacity: 0;
+        -webkit-transform: scale(1.5);
+        -moz-transform: scale(1.5);
+        -ms-transform: scale(1.5);
+        -o-transform: scale(1.5);
+}
+
+    100% {
+        transform: scale(1);
+        opacity: 1;
+        -webkit-transform: scale(1);
+        -moz-transform: scale(1);
+        -ms-transform: scale(1);
+        -o-transform: scale(1);
+}
+}
+
+body{
+    background-color: #ccdae9;
+}
+/* #ccdae9 */
+
+.navbar{
+    transition:.3s;
+}
+
+.navbar-brand{
+    letter-spacing:1px;
+}
+
+.nav-link{
+    position:relative;
+    color:#555 !important;
+    transition:.3s;
+}
+
+.nav-link:hover{
+    color:#0d6efd !important;
+}
+
+
+
+.nav-logo{
+    height:50px;
+    width:auto;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+.nav-logo:hover{
+    transform:scale(1.05);
+}
+
+/* ---------------- Navbar Links ---------------- */
+
+.nav-item-custom{
+
+    color:#1f2937 !important;
+
+    font-weight:600;
+
+    padding:.65rem 1rem !important;
+
+    border-radius:12px;
+
+    transition:all .25s ease;
+
+}
+
+.nav-item-custom:hover{
+    background:#eef4ff;
+    color:#2563eb !important;
+}
+
+/* ---------------- Dropdown Button ---------------- */
+
+.nav-dropdown-custom .dropdown-toggle{
+    color:#1f2937 !important;
+    font-weight:600;
+    border-radius:12px;
+    padding:.65rem 1rem !important;
+    transition:.25s;
+    border:none;
+    -webkit-border-radius:12px;
+    -moz-border-radius:12px;
+    -ms-border-radius:12px;
+    -o-border-radius:12px;
+}
+
+.nav-dropdown-custom .dropdown-toggle:hover{
+
+    background:#eef4ff;
+
+    color:#2563eb !important;
+
+}
+
+
+/* ---------------- Dropdown Menu ---------------- */
+
+.dropdown-menu{
+
+    border:none;
+
+    border-radius:18px;
+
+    padding:.6rem;
+
+    background:rgba(255,255,255,.95);
+
+    backdrop-filter:blur(15px);
+
+    box-shadow:
+    0 15px 35px rgba(0,0,0,.08);
+
+    margin-top:.8rem;
+
+}
+
+/* ---------------- Dropdown Items ---------------- */
+
+.dropdown-item{
+
+    border-radius:10px;
+
+    padding:.7rem 1rem;
+
+    font-weight:500;
+
+    transition:.2s;
+
+}
+
+.dropdown-item:hover{
+
+    background:#eef4ff;
+
+    color:#2563eb;
+
+    transform:translateX(6px);
+
+}
+
+/* Divider */
+
+.dropdown-divider{
+
+    opacity:.2;
+
+}
