@@ -80,13 +80,7 @@ export const Stories = () => {
 
   return (
     <Container className="p-0 mt-3">
-      <div style={phase === 'running' ? styles.addBlur : null}>
-        <h1 className="d-flex align-items-center">
-          <IoIosBook style={{ color: "#00B8E6" }} />{" "}
-          <span style={{ color: "#1E3A5F", fontWeight: "700" }}>Start Typing (Learning Mode)</span>
-        </h1>
-        <p style={{ color: "#384d6a", marginLeft: "3rem" }}>Learn step by step with stories and chapters.</p>
-      </div>
+      
 
       {
         phase !== "running" ?

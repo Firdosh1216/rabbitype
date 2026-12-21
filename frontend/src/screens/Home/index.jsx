@@ -53,7 +53,7 @@ export const Home = () => {
                         bgColor="rgba(245,158,11,0.08)"
                         streak="🔥Start your streak" />
 
-                    <FeatureCard
+                    {/* <FeatureCard
                         icon={<GiDiamondTrophy />}
                         heading="Learn Typing"
                         desc="Master typing from the basics with guided lessons, exercises, and real-time feedback."
@@ -69,7 +69,7 @@ export const Home = () => {
                             btn="Play Now →"
                             color="#EF4444"
                             bgColor="rgba(239,68,68,.08)"
-                        />
+                        />  */}
 
 
                 </Row>

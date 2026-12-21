@@ -5,12 +5,14 @@ import { IoSpeedometerOutline } from "react-icons/io5";
 import { TbTargetArrow } from "react-icons/tb";
 import { FaRegKeyboard } from "react-icons/fa6";
 import { GiTimeTrap } from "react-icons/gi";
-import { IoMdTrendingUp } from "react-icons/io";
 
 const CHARS =
   "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=[]{}|;:',.<>?/`~\\\" ";
 
 const CHAPTER_PASS_ACCURACY = 80; // learning mode: min % correct chars to advance a chapter
+
+const VISIBLE_LINES = 3;       // ek saath kitni lines dikhni chahiye (4 chahiye to 4 kar do)
+const LINE_HEIGHT_REM = 3.5;   // ek line ki height (rem mein)
 
 export const TypingBox = ({
   text,
@@ -23,6 +25,7 @@ export const TypingBox = ({
 }) => {
 
   const textDivRef = useRef(null);
+  const innerRef = useRef(null);      // scrolling text container (cursor + spans iske andar)
   const passageRef = useRef(null);
   const spanRefs = useRef([]);
 
@@ -34,7 +37,7 @@ export const TypingBox = ({
   const weakKeysRef = useRef({});
   const hasStartedRef = useRef(false);
   const finishedRef = useRef(false);
-// #a8a8a8
+
   const [charStates, setCharStates] = useState(
     text.split('').map(() => ({ color: '#a8a8a8', borderBottom: '0' }))
   );
@@ -43,19 +46,29 @@ export const TypingBox = ({
   const [timeLeft, setTimeLeft] = useState(timerDuration);
   const [cursorStyle, setCursorStyle] = useState({ left: 0, top: 0 });
   const [liveStats, setLiveStats] = useState({ wpm: 0, accuracy: 100, typed: 0 });
+  const [scrollY, setScrollY] = useState(0);
+  const [restartHover, setRestartHover] = useState(false);
 
   const updateCursorPosition = (pos) => {
     const span = spanRefs.current[Math.min(pos, text.length - 1)];
-    const container = textDivRef.current;
-    if (span && container) {
-      const spanRect = span.getBoundingClientRect();
-      const containerRect = container.getBoundingClientRect();
-      setCursorStyle({
-        left: spanRect.left - containerRect.left - 7,
-        top: spanRect.top - containerRect.top,
-        height: spanRect.height,
-      });
-    }
+    const inner = innerRef.current;
+    if (!span || !inner) return;
+
+    // cursor ki position inner container ke relative (scroll ke saath move hota hai)
+    const spanRect = span.getBoundingClientRect();
+    const innerRect = inner.getBoundingClientRect();
+    setCursorStyle({
+      left: spanRect.left - innerRect.left - 7,
+      top: spanRect.top - innerRect.top,
+      height: spanRect.height,
+    });
+
+    // current line kaunsi hai, uske hisaab se text ko upar slide karo
+    const lineH = parseFloat(getComputedStyle(inner).lineHeight);
+    if (!lineH) return;
+    const lineIndex = Math.round(span.offsetTop / lineH);
+    // current line hamesha 2nd line par rahegi (upar 1 done line, neeche upcoming lines)
+    setScrollY(Math.max(0, (lineIndex - 1) * lineH));
   };
 
   const calculateWpm = (elapsedMinutes) => {
@@ -112,6 +125,13 @@ export const TypingBox = ({
   useEffect(() => {
     updateCursorPosition(curPositionRef.current);
   }, [charStates, started]);
+
+  // window resize hone par line wrapping change ho sakti hai, isliye position dobara nikalo
+  useEffect(() => {
+    const onResize = () => updateCursorPosition(curPositionRef.current);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [text]);
 
   useEffect(() => {
     if (!started || finished) return;
@@ -219,33 +239,59 @@ export const TypingBox = ({
   return (
     <div style={styles.container}>
       <div style={styles.panel}>
-        <div style={started && !finished ? {...styles.textDiv, ...styles.transform} : styles.textDiv} ref={textDivRef}>
-          {started && !finished && (
+        <div
+          style={started && !finished ? { ...styles.textDiv, ...styles.transform } : styles.textDiv}
+          ref={textDivRef}
+        >
+          {/* Fixed-height viewport: sirf VISIBLE_LINES lines dikhti hain, baaki clip ho jaati hain */}
+          <div style={styles.viewport}>
             <div
-              style={{
-                ...styles.cursor,
-                left: cursorStyle.left,
-                top: cursorStyle.top,
-                height: cursorStyle.height || 42,
-              }}
-            />
-          )}
-          {text.split('').map((char, i) => (
-            <span
-              key={i}
-              ref={(el) => (spanRefs.current[i] = el)}
-              style={{ color: charStates[i].color, borderBottom: charStates[i].borderBottom }}
+              ref={innerRef}
+              style={{ ...styles.inner, transform: `translateY(-${scrollY}px)` }}
             >
-              {char}
-            </span>
-          ))}
+              {started && !finished && (
+                <div
+                  style={{
+                    ...styles.cursor,
+                    left: cursorStyle.left,
+                    top: cursorStyle.top,
+                    height: cursorStyle.height || 42,
+                  }}
+                />
+              )}
+              {text.split('').map((char, i) => (
+                <span
+                  key={i}
+                  ref={(el) => (spanRefs.current[i] = el)}
+                  style={{ color: charStates[i].color, borderBottom: charStates[i].borderBottom }}
+                >
+                  {char}
+                </span>
+              ))}
+            </div>
+          </div>
 
-          <span
-            style={{ cursor: "pointer", position: "absolute", top: '80%', left: "50%" }}
-            onClick={() => window.location.reload()}
-          >
-            <VscDebugRestart style={styles.restartBtn} />
-          </span>
+          {/* Restart button viewport ke neeche */}
+          <div style={styles.restartWrap}>
+            <button
+              type="button"
+              aria-label="Restart"
+              title="Restart"
+              onClick={() => window.location.reload()}
+              onMouseEnter={() => setRestartHover(true)}
+              onMouseLeave={() => setRestartHover(false)}
+              style={{ ...styles.restartBtn, ...(restartHover ? styles.restartBtnHover : {}) }}
+            >
+              <VscDebugRestart
+                size={22}
+                style={{
+                  transition: "transform 0.4s ease",
+                  transform: restartHover ? "rotate(-180deg)" : "rotate(0deg)",
+                }}
+              />
+              <span style={styles.restartLabel}>Restart</span>
+            </button>
+          </div>
         </div>
 
         {!started && !finished && (
@@ -255,62 +301,62 @@ export const TypingBox = ({
         {started && !finished && (
           <div style={styles.status}>
             <div style={styles.card}>
-                <div style={{...styles.iconBox, background:"#EFEAFF", color:"#6B4EFF"}}>
-                    <IoSpeedometerOutline size={28}/>
-                </div>
+              <div style={{ ...styles.iconBox, background: "#EFEAFF", color: "#6B4EFF" }}>
+                <IoSpeedometerOutline size={28} />
+              </div>
 
-                <div>
-                    <p style={styles.title}>Current WPM</p>
-                    <h2 style={{...styles.value,color:"#4B4BFF"}}>{liveStats.wpm}</h2>
-                    <span style={{...styles.subtitle,color:"#2FB344"}}>Good</span>
-                </div>
+              <div>
+                <p style={styles.title}>Current WPM</p>
+                <h2 style={{ ...styles.value, color: "#4B4BFF" }}>{liveStats.wpm}</h2>
+                <span style={{ ...styles.subtitle, color: "#2FB344" }}>Good</span>
+              </div>
             </div>
 
             <div style={styles.divider}></div>
 
             <div style={styles.card}>
-                <div style={{...styles.iconBox, background:"#E9FBEF", color:"#20C05C"}}>
-                    <TbTargetArrow size={28}/>
-                </div>
+              <div style={{ ...styles.iconBox, background: "#E9FBEF", color: "#20C05C" }}>
+                <TbTargetArrow size={28} />
+              </div>
 
-                <div>
-                    <p style={styles.title}>Accuracy</p>
-                    <h2 style={{...styles.value,color:"#20C05C"}}>{liveStats.accuracy}%</h2>
-                    <span style={{...styles.subtitle,color:"#20C05C"}}>Excellent</span>
-                </div>
+              <div>
+                <p style={styles.title}>Accuracy</p>
+                <h2 style={{ ...styles.value, color: "#20C05C" }}>{liveStats.accuracy}%</h2>
+                <span style={{ ...styles.subtitle, color: "#20C05C" }}>Excellent</span>
+              </div>
             </div>
 
             <div style={styles.divider}></div>
 
             <div style={styles.card}>
-                <div style={{...styles.iconBox, background:"#FFF0E8", color:"#FF7A00"}}>
-                    <FaRegKeyboard size={28}/>
-                </div>
+              <div style={{ ...styles.iconBox, background: "#FFF0E8", color: "#FF7A00" }}>
+                <FaRegKeyboard size={28} />
+              </div>
 
-                <div>
-                    <p style={styles.title}>Characters Typed</p>
-                    <h2 style={{...styles.value,color:"#FF6A00"}}>
-                        {liveStats.typed}
-                        <span style={{fontSize:"22px",color:"#666"}}> / {text.length}</span>
-                    </h2>
-                    <span style={styles.subtitle}>
-                        {Math.round((liveStats.typed/text.length)*100)}%
-                    </span>
-                </div>
+              <div>
+                <p style={styles.title}>Characters Typed</p>
+                <h2 style={{ ...styles.value, color: "#FF6A00" }}>
+                  {liveStats.typed}
+                  <span style={{ fontSize: "22px", color: "#666" }}> / {text.length}</span>
+                </h2>
+                <span style={styles.subtitle}>
+                  {Math.round((liveStats.typed / text.length) * 100)}%
+                </span>
+              </div>
             </div>
 
             <div style={styles.divider}></div>
 
             <div style={styles.card}>
-                <div style={{...styles.iconBox, background:"#EAF2FF", color:"#2D6BFF"}}>
-                    <GiTimeTrap size={28}/>
-                </div>
+              <div style={{ ...styles.iconBox, background: "#EAF2FF", color: "#2D6BFF" }}>
+                <GiTimeTrap size={28} />
+              </div>
 
-                <div>
-                    <p style={styles.title}>Time Left</p>
-                    <h2 style={{...styles.value,color:"#2D6BFF"}}>{timeLeft}s</h2>
-                    <span style={styles.subtitle}>of 30s</span>
-                </div>
+              <div>
+                <p style={styles.title}>Time Left</p>
+                <h2 style={{ ...styles.value, color: "#2D6BFF" }}>{timeLeft}s</h2>
+                <span style={styles.subtitle}>of {timerDuration}s</span>
+              </div>
             </div>
           </div>
         )}
@@ -340,21 +386,29 @@ const styles = {
   },
   panel: { width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' },
   textDiv: {
-    minHeight: '40vh',
+    // minHeight hata diya: height ab viewport decide karta hai
     fontSize: '2.2rem',
     fontWeight: 500,
     letterSpacing: '4px',
     padding: '1.5rem',
     position: 'relative',
     color: '#a8a8a8',
-    // color: "white",
     borderRadius: "1rem",
     backgroundColor: "#2c3f59",
     boxShadow: "0 5px 4px #14283F",
   },
   transform: {
-    // transform: "scale(1.1) translateY(-5rem)",
     transition: "all 0.5s ease-in"
+  },
+  viewport: {
+    height: `${LINE_HEIGHT_REM * VISIBLE_LINES}rem`,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  inner: {
+    position: 'relative',                 // span.offsetTop ke liye zaroori
+    lineHeight: `${LINE_HEIGHT_REM}rem`,
+    transition: 'transform 0.25s ease',
   },
   cursor: {
     position: 'absolute',
@@ -364,69 +418,85 @@ const styles = {
     transition: "all 0.04s ease-in",
     borderRadius: "0.5rem"
   },
+  restartWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginTop: '1.25rem',
+  },
+  restartBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    padding: '0.6rem 1.4rem',
+    fontFamily: 'inherit',
+    fontSize: '1rem',
+    fontWeight: 600,
+    letterSpacing: '1px',
+    color: '#c9d4e3',
+    background: 'rgba(255, 255, 255, 0.06)',
+    border: '1px solid rgba(255, 255, 255, 0.18)',
+    borderRadius: '999px',
+    cursor: 'pointer',
+    outline: 'none',
+    transition: 'all 0.2s ease',
+  },
+  restartBtnHover: {
+    color: '#fff',
+    background: 'dodgerblue',
+    borderColor: 'dodgerblue',
+    boxShadow: '0 4px 14px rgba(30, 144, 255, 0.45)',
+    transform: 'translateY(-1px)',
+  },
+  restartLabel: { letterSpacing: '1px' },
   hint: { textAlign: 'center', color: '#888' },
   passage: { position: 'absolute', opacity: 0, width: 0, height: 0 },
-  restartBtn: { color: "#a8a8a8", background: "0" },
-  status:{
-    display:"flex",
-    alignItems:"center",
-    justifyContent:"space-between",
-
-    background:"#F8FAFD",
-    border:"1px solid #D8E2F0",
-    borderRadius:"16px",
-
-    padding:"18px 22px",
-
-    boxShadow:"0 8px 25px rgba(0,0,0,.08)",
-
-    marginTop:"1rem"
-},
-
-card:{
-    flex:1,
-    display:"flex",
-    alignItems:"center",
-    gap:"16px",
-},
-
-iconBox:{
-    width:"58px",
-    height:"58px",
-
-    display:"flex",
-    justifyContent:"center",
-    alignItems:"center",
-
-    borderRadius:"12px",
-
-    fontSize:"30px",
-},
-
-divider:{
-    width:"1px",
-    height:"60px",
-    background:"#E2E8F0",
-    margin:"0 22px"
-},
-
-title:{
-    margin:0,
-    fontSize:"14px",
-    color:"#5F6B7A",
-    fontWeight:600
-},
-
-value:{
-    margin:"4px 0",
-    fontSize:"34px",
-    lineHeight:1,
-    fontWeight:700
-},
-
-subtitle:{
-    fontSize:"15px",
-    color:"#64748B",
-    fontWeight:600
-}
+  status: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    background: "#F8FAFD",
+    border: "1px solid #D8E2F0",
+    borderRadius: "16px",
+    padding: "18px 22px",
+    boxShadow: "0 8px 25px rgba(0,0,0,.08)",
+    marginTop: "1rem"
+  },
+  card: {
+    flex: 1,
+    display: "flex",
+    alignItems: "center",
+    gap: "16px",
+  },
+  iconBox: {
+    width: "58px",
+    height: "58px",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: "12px",
+    fontSize: "30px",
+  },
+  divider: {
+    width: "1px",
+    height: "60px",
+    background: "#E2E8F0",
+    margin: "0 22px"
+  },
+  title: {
+    margin: 0,
+    fontSize: "14px",
+    color: "#5F6B7A",
+    fontWeight: 600
+  },
+  value: {
+    margin: "4px 0",
+    fontSize: "34px",
+    lineHeight: 1,
+    fontWeight: 700
+  },
+  subtitle: {
+    fontSize: "15px",
+    color: "#64748B",
+    fontWeight: 600
+  }
 };

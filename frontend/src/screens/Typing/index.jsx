@@ -36,18 +36,9 @@ export const Typing = () => {
     setSessionKey((k) => k + 1);
   };
 // color="#00B8E6"
-                        // bgColor="rgba(29,110,242,0.08)"
+// bgColor="rgba(29,110,242,0.08)"
   return (
     <Container className="p-0 mt-5">
-      <div>
-        <h1 className="d-flex align-items-center gap-2"><GiElectric style={{ color: "#00B8E6", 
-        backgroundColor: "rgba(29,110,242,0.08)",
-        borderRadius: "0.5rem",
-        width: "60px",
-        aspectRatio: "1"
-         }} /> <span style={{ color: "#1E3A5F", fontWeight: "700" }}>Practice Mode</span></h1>
-        <p style={{ color: "#384d6a", marginLeft: "3.35rem" }}>Practice freely. Improve consistently.</p>
-      </div>
 
       {
         phase !== "running" ?
