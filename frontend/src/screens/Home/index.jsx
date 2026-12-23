@@ -17,7 +17,6 @@ export const Home = () => {
     
     return(
         <>
-
         <Container>
 
             <section className="main-section">

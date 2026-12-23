@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import "./TypingBox.css";
 import { VscDebugRestart } from "react-icons/vsc";
 import { IoSpeedometerOutline } from "react-icons/io5";
 import { TbTargetArrow } from "react-icons/tb";
 import { FaRegKeyboard } from "react-icons/fa6";
+import { FaExclamationTriangle } from "react-icons/fa";
 import { GiTimeTrap } from "react-icons/gi";
 
 const CHARS =
@@ -14,6 +15,40 @@ const CHAPTER_PASS_ACCURACY = 80; // learning mode: min % correct chars to advan
 const VISIBLE_LINES = 3;       // ek saath kitni lines dikhni chahiye (4 chahiye to 4 kar do)
 const LINE_HEIGHT_REM = 3.5;   // ek line ki height (rem mein)
 
+// labels under the live stats (they used to be hardcoded "Good" / "Excellent")
+const getWpmTier = (wpm) => {
+  if (wpm >= 60) return { text: "Fast", color: "#0EA5E9" };
+  if (wpm >= 40) return { text: "Great", color: "#16A34A" };
+  if (wpm >= 20) return { text: "Good", color: "#2FB344" };
+  return { text: "Warming up", color: "#D97706" };
+};
+
+const getAccuracyTier = (accuracy) => {
+  if (accuracy >= 95) return { text: "Excellent", color: "#20C05C" };
+  if (accuracy >= 90) return { text: "Great", color: "#2FB344" };
+  if (accuracy >= CHAPTER_PASS_ACCURACY) return { text: "Good", color: "#D97706" };
+  return { text: "Needs work", color: "#DC2626" };
+};
+
+// A wrong key gets a red box + underline, not just red text. That makes mistakes on spaces
+// visible too (a red space has no glyph to colour, but it can have a background).
+const WRONG_STYLE = {
+  color: '#ff8a8a',
+  borderBottom: '2px solid #ff6b6b',
+  background: 'rgba(255, 107, 107, 0.28)',
+  borderRadius: '4px',
+};
+
+// One character of the passage. memo() means only the characters whose colour changed
+// re-render on a keystroke (matters now that practice mode shows a long text).
+const Char = memo(function Char({ char, color, borderBottom, background, borderRadius, index, registry }) {
+  return (
+    <span ref={(el) => (registry.current[index] = el)} style={{ color, borderBottom, background, borderRadius }}>
+      {char}
+    </span>
+  );
+});
+
 export const TypingBox = ({
   text,
   timerDuration,
@@ -21,10 +56,14 @@ export const TypingBox = ({
   onFinish,
   mode = "practice",        // "learning" | "practice"
   isChapterCompleted,        // only called when mode === "learning"
+  onRestart,                 // called by the restart button; falls back to a page reload if not passed
+  endless = false,           // true -> text is only a long supply, so don't show "x / total" and a % of it
   bestWpm,                   // pass this only in learning mode -> shows "Best WPM" stat
 }) => {
 
+  const rootRef = useRef(null);       // whole typing box: copy/paste blocking only applies inside it
   const textDivRef = useRef(null);
+  const onRestartRef = useRef(onRestart);
   const innerRef = useRef(null);      // scrolling text container (cursor + spans iske andar)
   const passageRef = useRef(null);
   const spanRefs = useRef([]);
@@ -32,6 +71,7 @@ export const TypingBox = ({
   const curPositionRef = useRef(0);
   const correctCharsRef = useRef(0);
   const totalTypedRef = useRef(0);
+  const correctAtRef = useRef([]);   // correctAtRef.current[i] === true -> position i is currently typed correctly
   const startTimeRef = useRef(null);
   const endGameRef = useRef(() => {});
   const weakKeysRef = useRef({});
@@ -48,6 +88,22 @@ export const TypingBox = ({
   const [liveStats, setLiveStats] = useState({ wpm: 0, accuracy: 100, typed: 0 });
   const [scrollY, setScrollY] = useState(0);
   const [restartHover, setRestartHover] = useState(false);
+  const [capsOn, setCapsOn] = useState(false);
+
+  useEffect(() => {
+    onRestartRef.current = onRestart;
+  });
+
+  // keyboard focus goes to the (hidden) input straight away, so typing works right after a
+  // restart or after using the timer dropdown, and the page doesn't scroll on Space
+  useEffect(() => {
+    passageRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  // the timer can be changed in the header before the test starts (story mode doesn't remount the box)
+  useEffect(() => {
+    if (!hasStartedRef.current) setTimeLeft(timerDuration);
+  }, [timerDuration]);
 
   const updateCursorPosition = (pos) => {
     const span = spanRefs.current[Math.min(pos, text.length - 1)];
@@ -149,8 +205,11 @@ export const TypingBox = ({
   }, [started, finished]);
 
   useEffect(() => {
+    // block these only inside the typing box; copy / paste / select elsewhere on the page keep working
     const edgeCases = ["paste", "copy", "cut", "drop", "dragover", "select"];
-    const preventDefault = (e) => e.preventDefault();
+    const preventDefault = (e) => {
+      if (rootRef.current?.contains(e.target)) e.preventDefault();
+    };
     edgeCases.forEach((edge) => document.addEventListener(edge, preventDefault));
 
     const handleClick = (e) => {
@@ -176,6 +235,8 @@ export const TypingBox = ({
       const expected = text[pos - 1];
       const isMatch = k === expected;
 
+      correctAtRef.current[pos - 1] = isMatch;
+
       if (isMatch) {
         correctCharsRef.current++;
       } else {
@@ -186,7 +247,7 @@ export const TypingBox = ({
         const next = [...prev];
         next[pos - 1] = isMatch
           ? { color: 'white', borderBottom: '0' }
-          : { color: '#d85e5e' };
+          : WRONG_STYLE;
         return next;
       });
 
@@ -198,20 +259,52 @@ export const TypingBox = ({
     const handleKeydown = (e) => {
       if (finishedRef.current) return;
 
+      // leave the page's own form fields (timer / difficulty dropdowns) alone
+      const target = e.target;
+      const inOtherField =
+        target !== passageRef.current &&
+        target instanceof HTMLElement &&
+        (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || target.isContentEditable);
+      if (inOtherField) return;
+
+      // Caps Lock warning
+      setCapsOn(Boolean(e.getModifierState && e.getModifierState("CapsLock")));
+
+      // Esc = restart
+      if (e.key === "Escape") {
+        if (onRestartRef.current) {
+          e.preventDefault();
+          onRestartRef.current();
+        }
+        return;
+      }
+
       if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
       }
 
-      if (e.ctrlKey && e.key === "Backspace") {
-        e.preventDefault();
-      } else if (e.ctrlKey && (e.key === "c" || e.key === "v")) {
-        e.preventDefault();
-      } else if (e.key === "Enter") {
+      // Ctrl / Alt / Cmd shortcuts (Ctrl+R, Ctrl+L, ...) are never typing. (AltGr is how some
+      // keyboard layouts type @ # etc., so that one is allowed.)
+      if ((e.ctrlKey || e.metaKey || e.altKey) && !(e.getModifierState && e.getModifierState("AltGraph"))) {
+        const blocked = ["Backspace", "c", "v", "x"].includes(e.key);
+        if (blocked && rootRef.current?.contains(target)) e.preventDefault();
+        return;
+      }
+
+      if (e.key === "Enter") {
         e.preventDefault();
       } else if (e.key === 'Backspace') {
         if (!hasStartedRef.current || curPositionRef.current === 0) return;
         curPositionRef.current--;
         const pos = curPositionRef.current;
+        // erasing a correct key takes it back out of the counts, so
+        // type -> backspace -> retype can't be used to inflate WPM or accuracy.
+        // (a wrong key stays counted in totalTyped, so mistakes still cost accuracy)
+        if (correctAtRef.current[pos]) {
+          correctAtRef.current[pos] = false;
+          correctCharsRef.current--;
+          totalTypedRef.current--;
+        }
         setCharStates((prev) => {
           const next = [...prev];
           next[pos] = { color: '#a8a8a8', borderBottom: '0' };
@@ -227,22 +320,37 @@ export const TypingBox = ({
       }
     };
 
+    const handleKeyup = (e) => {
+      setCapsOn(Boolean(e.getModifierState && e.getModifierState("CapsLock")));
+    };
+
     document.addEventListener('keydown', handleKeydown);
+    document.addEventListener('keyup', handleKeyup);
 
     return () => {
       edgeCases.forEach((edge) => document.removeEventListener(edge, preventDefault));
       document.removeEventListener('click', handleClick);
       document.removeEventListener('keydown', handleKeydown);
+      document.removeEventListener('keyup', handleKeyup);
     };
   }, [text, onStart, mode]);
 
+  const wpmTier = getWpmTier(liveStats.wpm);
+  const accuracyTier = getAccuracyTier(liveStats.accuracy);
+
   return (
-    <div style={styles.container}>
+    <div style={styles.container} ref={rootRef}>
       <div style={styles.panel}>
         <div
           style={started && !finished ? { ...styles.textDiv, ...styles.transform } : styles.textDiv}
           ref={textDivRef}
         >
+          {capsOn && (
+            <div style={styles.capsBadge} role="status">
+              <FaExclamationTriangle size={12} /> Caps Lock is on
+            </div>
+          )}
+
           {/* Fixed-height viewport: sirf VISIBLE_LINES lines dikhti hain, baaki clip ho jaati hain */}
           <div style={styles.viewport}>
             <div
@@ -260,13 +368,16 @@ export const TypingBox = ({
                 />
               )}
               {text.split('').map((char, i) => (
-                <span
+                <Char
                   key={i}
-                  ref={(el) => (spanRefs.current[i] = el)}
-                  style={{ color: charStates[i].color, borderBottom: charStates[i].borderBottom }}
-                >
-                  {char}
-                </span>
+                  index={i}
+                  char={char}
+                  color={charStates[i].color}
+                  borderBottom={charStates[i].borderBottom}
+                  background={charStates[i].background}
+                  borderRadius={charStates[i].borderRadius}
+                  registry={spanRefs}
+                />
               ))}
             </div>
           </div>
@@ -277,7 +388,7 @@ export const TypingBox = ({
               type="button"
               aria-label="Restart"
               title="Restart"
-              onClick={() => window.location.reload()}
+              onClick={() => (onRestart ? onRestart() : window.location.reload())}
               onMouseEnter={() => setRestartHover(true)}
               onMouseLeave={() => setRestartHover(false)}
               style={{ ...styles.restartBtn, ...(restartHover ? styles.restartBtnHover : {}) }}
@@ -295,7 +406,10 @@ export const TypingBox = ({
         </div>
 
         {!started && !finished && (
-          <p style={styles.hint}>Start typing to begin — the timer starts on your first keystroke.</p>
+          <p style={styles.hint}>
+            Start typing to begin — the timer starts on your first keystroke.
+            {onRestart ? " Press Esc any time to restart." : ""}
+          </p>
         )}
 
         {started && !finished && (
@@ -308,7 +422,7 @@ export const TypingBox = ({
               <div>
                 <p style={styles.title}>Current WPM</p>
                 <h2 style={{ ...styles.value, color: "#4B4BFF" }}>{liveStats.wpm}</h2>
-                <span style={{ ...styles.subtitle, color: "#2FB344" }}>Good</span>
+                <span style={{ ...styles.subtitle, color: wpmTier.color }}>{wpmTier.text}</span>
               </div>
             </div>
 
@@ -322,7 +436,7 @@ export const TypingBox = ({
               <div>
                 <p style={styles.title}>Accuracy</p>
                 <h2 style={{ ...styles.value, color: "#20C05C" }}>{liveStats.accuracy}%</h2>
-                <span style={{ ...styles.subtitle, color: "#20C05C" }}>Excellent</span>
+                <span style={{ ...styles.subtitle, color: accuracyTier.color }}>{accuracyTier.text}</span>
               </div>
             </div>
 
@@ -337,10 +451,10 @@ export const TypingBox = ({
                 <p style={styles.title}>Characters Typed</p>
                 <h2 style={{ ...styles.value, color: "#FF6A00" }}>
                   {liveStats.typed}
-                  <span style={{ fontSize: "22px", color: "#666" }}> / {text.length}</span>
+                  {!endless && <span style={{ fontSize: "22px", color: "#666" }}> / {text.length}</span>}
                 </h2>
                 <span style={styles.subtitle}>
-                  {Math.round((liveStats.typed / text.length) * 100)}%
+                  {endless ? "until time's up" : `${Math.round((liveStats.typed / text.length) * 100)}%`}
                 </span>
               </div>
             </div>
@@ -417,6 +531,22 @@ const styles = {
     background: 'dodgerblue',
     transition: "all 0.04s ease-in",
     borderRadius: "0.5rem"
+  },
+  capsBadge: {
+    position: 'absolute',
+    top: '0.4rem',
+    right: '1rem',
+    zIndex: 2,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem',
+    padding: '0.15rem 0.75rem',
+    fontSize: '0.8rem',
+    fontWeight: 700,
+    letterSpacing: '0.5px',
+    color: '#92400E',
+    background: '#FEF3C7',
+    borderRadius: '999px',
   },
   restartWrap: {
     display: 'flex',

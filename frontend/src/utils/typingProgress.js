@@ -61,15 +61,19 @@ export function getTotalCredits(progressData) {
 
 // ---------------- Practice mode (separate from level progress) ----------------
 
+// weakKeys: { "e": 6.4, "T": 2.4, ... } = how much trouble each key has caused recently
 function getDefaultPracticeStats() {
-  return { highestWpm: 0, highestAccuracy: 0 };
+  return { highestWpm: 0, highestAccuracy: 0, weakKeys: {}, history: [] };
 }
 
 export function loadPracticeStats() {
   try {
     const raw = localStorage.getItem(PRACTICE_STORAGE_KEY);
     if (!raw) return getDefaultPracticeStats();
-    return { ...getDefaultPracticeStats(), ...JSON.parse(raw) };
+    const merged = { ...getDefaultPracticeStats(), ...JSON.parse(raw) };
+    if (!merged.weakKeys || typeof merged.weakKeys !== "object") merged.weakKeys = {};
+    if (!Array.isArray(merged.history)) merged.history = [];
+    return merged;
   } catch {
     return getDefaultPracticeStats();
   }
@@ -79,9 +83,31 @@ export function savePracticeStats(data) {
   localStorage.setItem(PRACTICE_STORAGE_KEY, JSON.stringify(data));
 }
 
-export function recordPracticeAttempt(stats, { wpm, accuracy }) {
+// every test, old weak-key scores fade a little, so a key you have fixed drops off
+// the list by itself (a key with score 5 is gone after ~11 clean tests)
+const WEAK_KEY_DECAY = 0.8;
+const WEAK_KEY_MIN = 0.5;
+
+export function recordPracticeAttempt(stats, { wpm, accuracy, weakKeys = [] }) {
+  const merged = {};
+  Object.entries(stats.weakKeys || {}).forEach(([char, score]) => {
+    const faded = score * WEAK_KEY_DECAY;
+    if (faded >= WEAK_KEY_MIN) merged[char] = faded;
+  });
+  weakKeys.forEach(({ char, count }) => {
+    if (char === " ") return; // a drill on the space bar makes no sense
+    merged[char] = (merged[char] || 0) + count;
+  });
+  Object.keys(merged).forEach((char) => {
+    merged[char] = Math.round(merged[char] * 100) / 100;
+  });
+
   return {
+    ...stats,
     highestWpm: Math.max(stats.highestWpm, wpm),
     highestAccuracy: Math.max(stats.highestAccuracy, accuracy),
+    weakKeys: merged,
+    // last 20 tests, used for the "last 10 tests" chart on the result screen
+    history: [...(stats.history || []), { wpm, accuracy, at: Date.now() }].slice(-20),
   };
 }
